@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vejrstatistik</title>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Vejrstatistik</h1>
+      <span id="status" class="status" title="">●</span>
+    </div>
+    <nav class="seg" id="nav">
+      <a href="#/" data-view="dashboard">Oversigt</a>
+      <a href="#/years" data-view="years">År for år</a>
+    </nav>
+    <div class="controls">
+      <div class="seg" id="range">
+        <button data-range="7">7 dage</button>
+        <button data-range="30" class="on">30 dage</button>
+        <button data-range="90">90 dage</button>
+        <button data-range="365">12 mdr.</button>
+        <button data-range="year">I år</button>
+        <button data-range="all">Alt</button>
+      </div>
+      <a id="export" class="btn" href="api/export.csv" download title="Hent dagsværdierne i perioden som CSV">↓ CSV</a>
+    </div>
+  </header>
+
+  <main>
+   <section id="now" class="now"></section>
+
+   <div id="view-dashboard" class="view">
+    <section class="kpis" id="kpis"></section>
+
+    <div class="grid two">
+      <section class="card">
+        <div class="card-head">
+          <h2>Temperatur</h2>
+          <div class="seg small" id="bucket">
+            <button data-bucket="day">Dag</button>
+            <button data-bucket="week">Uge</button>
+            <button data-bucket="month">Måned</button>
+          </div>
+        </div>
+        <div id="temp-chart" class="chart"></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Indsigt</h2></div>
+        <ul id="insights" class="insights"></ul>
+      </section>
+    </div>
+
+    <div class="grid two">
+      <section class="card">
+        <div class="card-head"><h2>Nedbør</h2><span class="hint" id="rain-hint"></span></div>
+        <div id="rain-chart" class="chart"></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Rekorder i perioden</h2></div>
+        <ul id="records" class="records"></ul>
+      </section>
+    </div>
+
+    <div class="grid two">
+      <section class="card">
+        <div class="card-head"><h2>Døgnets temperatur</h2><span class="hint">gennemsnit pr. time</span></div>
+        <div id="hours-temp" class="chart"></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Hvornår regner det?</h2><span class="hint">andel af nedbøren pr. time</span></div>
+        <div id="hours-rain" class="chart"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Kalender</h2>
+        <div class="controls">
+          <div class="seg small" id="cal-kind">
+            <button data-kind="temp" class="on">Temperatur</button>
+            <button data-kind="rain">Nedbør</button>
+          </div>
+          <select id="cal-year"></select>
+        </div>
+      </div>
+      <div id="calendar" class="chart calendar"></div>
+    </section>
+   </div>
+
+   <div id="view-years" class="view" hidden>
+    <div class="grid two">
+      <section class="card">
+        <div class="card-head"><h2>Middeltemperatur pr. måned</h2><span class="hint" id="normal-hint"></span></div>
+        <div id="years-temp" class="chart"></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Nedbør pr. måned</h2><span class="hint">mm</span></div>
+        <div id="years-rain" class="chart"></div>
+      </section>
+    </div>
+    <section class="card">
+      <div class="card-head"><h2>År</h2></div>
+      <div class="table-wrap"><table class="data" id="years-table"></table></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Måneder</h2></div>
+      <div class="table-wrap"><table class="data" id="months-table"></table></div>
+    </section>
+   </div>
+
+   <div id="view-day" class="view" hidden>
+    <div class="day-nav">
+      <a href="#/" class="back" onclick="if (history.length > 1) { history.back(); return false; }">← Tilbage</a>
+      <span class="spacer"></span>
+      <a id="day-prev" class="btn">‹</a>
+      <h2 id="day-title"></h2>
+      <a id="day-next" class="btn">›</a>
+    </div>
+    <section class="kpis" id="day-kpis"></section>
+    <section class="card">
+      <div class="card-head"><h2>Døgnet time for time</h2></div>
+      <div id="day-chart" class="chart tall"></div>
+    </section>
+    <section class="card" id="day-same-card">
+      <div class="card-head"><h2>Samme dag tidligere år</h2></div>
+      <div class="table-wrap"><table class="data" id="day-same"></table></div>
+    </section>
+   </div>
+  </main>
+
+  <script src="static/echarts.min.js"></script>
+  <script src="static/app.js"></script>
+</body>
+</html>

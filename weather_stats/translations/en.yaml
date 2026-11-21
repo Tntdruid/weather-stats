@@ -1,0 +1,13 @@
+configuration:
+  temperature_entity:
+    name: Temperature sensor
+    description: The entity with the outdoor temperature, e.g. sensor.ude_ude_temperatur.
+  rain_entity:
+    name: Rain sensor
+    description: The entity with rainfall in mm. Both a "rain today" sensor that resets at midnight and an ever-growing counter work.
+  rain_day_mm:
+    name: Rain day from (mm)
+    description: How much rain has to fall on a day before it counts as a rain day. The Danish Meteorological Institute uses 1 mm.
+  heating_base:
+    name: Degree days below (°C)
+    description: Degree days are counted when the day's mean temperature is below this. Denmark uses 17 °C.

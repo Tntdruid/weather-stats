@@ -1,0 +1,13 @@
+configuration:
+  temperature_entity:
+    name: Temperatursensor
+    description: Entiteten med udetemperaturen, fx sensor.ude_ude_temperatur.
+  rain_entity:
+    name: Regnsensor
+    description: Entiteten med nedbør i mm. Både en "regn i dag"-sensor, der nulstilles ved midnat, og en tæller, der bare vokser, virker.
+  rain_day_mm:
+    name: Regnvejrsdag fra (mm)
+    description: Hvor meget regn der skal falde på en dag, før den tæller som regnvejrsdag. DMI bruger 1 mm.
+  heating_base:
+    name: Graddage under (°C)
+    description: Graddage tælles, når døgnets middeltemperatur er under denne grænse. I Danmark bruges 17 °C.
