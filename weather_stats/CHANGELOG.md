@@ -11,6 +11,7 @@
 - Year by year: monthly mean temperature and rain per year compared with your own average, plus tables of years and months
 - Day pages hour by hour, with the same date in earlier years
 - CSV export of daily values (opens directly in Danish Excel)
+- Logo and icon in the add-on store
 
 🇩🇰
 - Første version: vejrstatistik fra dine egne temperatur- og regnsensorer i Home Assistant
@@ -19,3 +20,4 @@
 - År for år: middeltemperatur og nedbør pr. måned for hvert år sammenlignet med dit eget gennemsnit samt tabeller over år og måneder
 - Dagssider time for time med samme dato i tidligere år
 - Eksport af dagsværdier til CSV (åbner direkte i dansk Excel)
+- Logo og ikon i add-on-butikken

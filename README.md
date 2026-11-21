@@ -1,4 +1,8 @@
+<p align="center"><img src="assets/logo.png" width="160" alt="Weather Stats logo"></p>
+
 <h1 align="center">Weather Stats</h1>
+
+<p align="center"><a href="https://github.com/Tntdruid/weather-stats/actions/workflows/ci.yaml"><img src="https://github.com/Tntdruid/weather-stats/actions/workflows/ci.yaml/badge.svg" alt="CI"></a></p>
 
 🇬🇧 [English](#english) · 🇩🇰 [Dansk](#dansk)
 
