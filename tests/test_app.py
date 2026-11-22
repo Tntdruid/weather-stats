@@ -291,3 +291,13 @@ def test_websocket_client_against_a_fake_home_assistant():
             await client.close()
 
     asyncio.run(run())
+
+
+# --- the add-on configuration ----------------------------------------------------------------------
+
+def test_every_user_can_open_the_panel():
+    """Regression: without panel_admin: false, Home Assistant only shows the panel to administrators."""
+    from pathlib import Path
+
+    config = (Path(__file__).resolve().parent.parent / "weather_stats" / "config.yaml").read_text(encoding="utf-8")
+    assert "\npanel_admin: false\n" in config

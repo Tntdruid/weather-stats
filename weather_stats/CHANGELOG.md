@@ -2,6 +2,14 @@
 
 🇬🇧 English first, 🇩🇰 dansk nedenunder i hver version.
 
+## 0.1.1
+
+🇬🇧
+- Every Home Assistant user can now open Vejrstatistik in the sidebar, not just administrators
+
+🇩🇰
+- Alle Home Assistant-brugere kan nu åbne Vejrstatistik i sidemenuen, ikke kun administratorer
+
 ## 0.1.0
 
 🇬🇧

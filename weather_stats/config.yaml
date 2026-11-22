@@ -1,5 +1,5 @@
 name: Weather Stats
-version: "0.1.0"
+version: "0.1.1"
 slug: weather_stats
 description: Vejrstatistik fra dine egne sensorer – temperatur, nedbør, rekorder og år for år
 url: https://github.com/Tntdruid/weather-stats
@@ -11,6 +11,7 @@ ingress: true
 homeassistant_api: true
 panel_icon: mdi:weather-partly-rainy
 panel_title: Vejrstatistik
+panel_admin: false
 map:
   - addon_config:rw
 options:
