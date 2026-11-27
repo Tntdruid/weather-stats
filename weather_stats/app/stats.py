@@ -34,6 +34,18 @@ def avg(values) -> Optional[float]:
     return sum(values) / len(values) if values else None
 
 
+def load_hours(entity: str) -> list:
+    """(hour, mean, min, max) for one sensor; a missing mean/min/max is filled from the others."""
+    out = []
+    for r in db.query("SELECT hour, mean, min, max FROM hourly WHERE entity=? ORDER BY hour", (entity,)):
+        lo = r["min"] if r["min"] is not None else r["mean"]
+        hi = r["max"] if r["max"] is not None else r["mean"]
+        mean = r["mean"] if r["mean"] is not None else avg([lo, hi])
+        if mean is not None:
+            out.append((r["hour"], mean, lo, hi))
+    return out
+
+
 class Data:
     """All days and hours, computed once per database change."""
 
@@ -47,15 +59,9 @@ class Data:
             return days.setdefault(d, {"tmin": None, "tmax": None, "means": [], "rain": None})
 
         if settings.temperature_entity:
-            for r in db.query("SELECT hour, mean, min, max FROM hourly WHERE entity=? ORDER BY hour",
-                              (settings.temperature_entity,)):
-                lo = r["min"] if r["min"] is not None else r["mean"]
-                hi = r["max"] if r["max"] is not None else r["mean"]
-                mean = r["mean"] if r["mean"] is not None else avg([lo, hi])
-                if mean is None:
-                    continue
-                self.temp_hours.append((r["hour"], mean, lo, hi))
-                d = day(local_dt(r["hour"]).date())
+            for hour, mean, lo, hi in load_hours(settings.temperature_entity):
+                self.temp_hours.append((hour, mean, lo, hi))
+                d = day(local_dt(hour).date())
                 d["tmin"] = lo if d["tmin"] is None else min(d["tmin"], lo)
                 d["tmax"] = hi if d["tmax"] is None else max(d["tmax"], hi)
                 d["means"].append(mean)
@@ -86,6 +92,7 @@ class Data:
                 })
                 d += timedelta(days=1)
         self.index = {x["d"]: i for i, x in enumerate(self.days)}
+        self.extra_hours = {e: load_hours(e) for e in settings.extras}
 
     @property
     def first(self) -> Optional[date]:
@@ -118,7 +125,7 @@ def rain_increments(rows) -> list:
 
 
 def data(settings: Settings) -> Data:
-    key = (db.version, settings.temperature_entity, settings.rain_entity, date.today())
+    key = (db.version, settings.temperature_entity, settings.rain_entity, tuple(settings.extras), date.today())
     with _lock:
         if _cache["key"] != key:
             _cache["data"], _cache["key"] = Data(settings), key

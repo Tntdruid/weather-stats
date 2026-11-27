@@ -11,3 +11,12 @@ configuration:
   heating_base:
     name: Degree days below (°C)
     description: Degree days are counted when the day's mean temperature is below this. Denmark uses 17 °C.
+  extra_sensors:
+    name: More sensors
+    description: Optional. Other weather sensors, one per line, e.g. humidity, pressure, wind and light. The kind is found automatically. Humidity also gives the dew point, wind the wind chill, and light an estimate of sunshine hours.
+  publish_sensors:
+    name: Create sensors in Home Assistant
+    description: Creates sensor.weather_stats_* with e.g. rain this month, days since rain and degree days, for dashboards and automations.
+  fire_events:
+    name: Events on records
+    description: Fires the weather_stats_record event when a record is set (e.g. the warmest day of the year or the season's first frost), so you can send a notification.

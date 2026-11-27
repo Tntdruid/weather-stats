@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "weather_stats" / "app"
 os.environ.setdefault("DATA_DIR", str(ROOT / "dev" / "data"))
+os.environ.setdefault("EXTRA_SENSORS", "sensor.demo_fugtighed,sensor.demo_lufttryk,sensor.demo_vind,sensor.demo_lys")
 os.chdir(APP)
 sys.path.insert(0, str(APP))
 

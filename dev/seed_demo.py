@@ -22,6 +22,13 @@ import db  # noqa: E402
 from config import DB_DIR, Settings  # noqa: E402
 
 TEMP, RAIN = Settings.temperature_entity, Settings.rain_entity
+# extra sensors: entity -> (name, unit, device_class); dev/run_demo.py and the tests list them in EXTRA_SENSORS
+EXTRAS = {
+    "sensor.demo_fugtighed": ("Ude fugtighed", "%", "humidity"),
+    "sensor.demo_lufttryk": ("Lufttryk", "hPa", "atmospheric_pressure"),
+    "sensor.demo_vind": ("Vindhastighed", "m/s", "wind_speed"),
+    "sensor.demo_lys": ("Lys ude", "lx", "illuminance"),
+}
 
 
 def main() -> None:
@@ -37,6 +44,8 @@ def main() -> None:
     weather, rain_today, wet_spell = 0.0, 0.0, 0
     raw_from = now - 3 * 86400
     temp_samples, rain_samples = [], []
+    extra_rows = {e: [] for e in EXTRAS}
+    pressure = 1013.0
     for hour in range(start, now + 3600, 3600):
         dt = datetime.fromtimestamp(hour)
         doy = dt.timetuple().tm_yday
@@ -50,6 +59,19 @@ def main() -> None:
             wet_spell = wet_spell - 1 if wet_spell > 0 else rnd.randint(2, 10)
             if rnd.random() < 0.6:
                 rain_today += round(rnd.expovariate(1 / 1.1), 1)
+        raining = wet_spell > 0
+        sun = max(0.0, math.sin(math.pi * (dt.hour - 12 + 4 + 3 * math.sin(2 * math.pi * (doy - 80) / 365)) /
+                                (8 + 6 * math.sin(2 * math.pi * (doy - 80) / 365))))
+        pressure = pressure * 0.98 + 0.02 * 1013 + rnd.gauss(0, 0.8) - (1.2 if raining else 0)
+        wind = max(0.0, 3.5 + (3 if raining else 0) + rnd.gauss(0, 1.5))
+        values = {
+            "sensor.demo_fugtighed": min(100.0, max(30.0, 82 - 12 * sun + (12 if raining else 0) + rnd.gauss(0, 3))),
+            "sensor.demo_lufttryk": pressure,
+            "sensor.demo_vind": wind,
+            "sensor.demo_lys": max(0.0, sun * (90000 if not raining and rnd.random() < 0.5 else 15000)),
+        }
+        for e, v in values.items():
+            extra_rows[e].append((hour, round(v, 1), round(v * 0.97, 1), round(min(100.0, v * 1.03) if e.endswith("fugtighed") else v * 1.03 + (2 if e.endswith("vind") else 0), 1)))
         if hour < raw_from:
             temp_rows.append((hour, round(mean, 2), round(mean - rnd.uniform(0.1, 0.6), 2),
                               round(mean + rnd.uniform(0.1, 0.6), 2)))
@@ -62,6 +84,12 @@ def main() -> None:
     db.add_hourly(RAIN, rain_rows)
     db.add_samples(TEMP, temp_samples)
     db.add_samples(RAIN, rain_samples)
+    for e, rows in extra_rows.items():
+        name, unit, device_class = EXTRAS[e]
+        db.add_hourly(e, rows)
+        db.set_meta(f"unit:{e}", unit)
+        db.set_meta(f"name:{e}", name)
+        db.set_meta(f"class:{e}", device_class)
     db.set_meta(f"unit:{TEMP}", "°C")
     db.set_meta(f"name:{TEMP}", "Ude temperatur")
     db.set_meta(f"unit:{RAIN}", "mm")

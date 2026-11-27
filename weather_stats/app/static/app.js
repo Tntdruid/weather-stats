@@ -270,8 +270,132 @@ async function loadDashboard() {
   renderInsights(ins);
   renderRecords(rec);
   renderHours(h);
-  await loadCalendar();
+  await Promise.all([loadCalendar(), loadExtras(bucket)]);
   $("#export").href = `api/export.csv?${rangeParams()}`;
+}
+
+// --- extra sensors ---------------------------------------------------------------------------------
+
+const EXTRA_ICONS = { humidity: "💧", atmospheric_pressure: "🧭", pressure: "🧭", wind_speed: "💨", illuminance: "🔆",
+  irradiance: "🔆", dew_point: "🌫️", wind_chill: "🥶", sum: "☀️", temperature: "🌡️" };
+
+function fmtUnit(v, unit) {
+  if (v == null) return "–";
+  const big = Math.abs(v) >= 1000;
+  return `${fmt(v, big || unit === "timer" ? 0 : 1)}${unit === "°C" ? "°" : unit ? ` ${unit}` : ""}`;
+}
+
+async function loadExtras(bucket) {
+  const box = $("#extras");
+  if (!state.meta.extras.length) { box.hidden = true; return; }
+  const cards = await api("extras", { bucket });
+  box.hidden = !cards.length;
+  $("#extras-grid").innerHTML = cards.map((c, i) => `
+    <section class="card">
+      <div class="card-head"><h2>${EXTRA_ICONS[c.kind] || "📈"} ${esc(c.name)}</h2>
+        <span class="hint">${c.type === "sum" ? `${fmtUnit(c.total, c.unit)} i alt` : `middel ${fmtUnit(c.mean, c.unit)}`}</span></div>
+      <div class="mini">${c.type === "sum"
+        ? `<span>pr. dag <b>${fmtUnit(c.mean, c.unit)}</b></span><span>mest <a href="${dayLink(c.max_date)}"><b>${fmtUnit(c.max, c.unit)}</b></a></span>`
+        : `<span>højeste <a href="${dayLink(c.max_date)}"><b>${fmtUnit(c.max, c.unit)}</b></a></span><span>laveste <a href="${dayLink(c.min_date)}"><b>${fmtUnit(c.min, c.unit)}</b></a></span>`}</div>
+      <div id="extra-${i}" class="chart small"></div>
+    </section>`).join("");
+  cards.forEach((c, i) => {
+    const color = PALETTE[(i + 1) % PALETTE.length];
+    const opt = baseOption();
+    opt.legend.show = false;
+    opt.grid.left = 54;
+    opt.xAxis.data = c.labels.map((l) => fmtLabel(l, bucket));
+    opt.yAxis.scale = c.type !== "sum";
+    opt.tooltip.valueFormatter = (v) => fmtUnit(v, c.unit);
+    if (c.type === "sum") {
+      opt.series = [{ name: c.name, type: "bar", data: c.series, itemStyle: { color: "#eab308", borderRadius: [3, 3, 0, 0] } }];
+    } else {
+      opt.tooltip.formatter = (ps) => {
+        const j = ps[0].dataIndex;
+        return `<b>${ps[0].axisValueLabel}</b><br>Middel: ${fmtUnit(c.series_mean[j], c.unit)}<br>Min: ${fmtUnit(c.series_min[j], c.unit)}<br>Maks: ${fmtUnit(c.series_max[j], c.unit)}`;
+      };
+      opt.series = [
+        { name: "min", type: "line", data: c.series_min, stack: "b", stackStrategy: "all", symbol: "none", lineStyle: { opacity: 0 }, silent: true },
+        { name: "spænd", type: "line", data: c.series_max.map((v, j) => (v == null || c.series_min[j] == null ? null : v - c.series_min[j])),
+          stack: "b", stackStrategy: "all", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color, opacity: 0.18 } },
+        { name: "Middel", type: "line", data: c.series_mean, symbol: "none", smooth: 0.25, lineStyle: { width: 2, color }, itemStyle: { color } },
+      ];
+    }
+    chart(`extra-${i}`).setOption(opt, true);
+  });
+}
+
+// --- the year's weather -----------------------------------------------------------------------------
+
+function stripeColor(v) {
+  if (v == null) return "transparent";
+  const stops = [[-10, [30, 58, 138]], [0, [59, 130, 246]], [7, [186, 230, 253]], [13, [253, 230, 138]], [18, [249, 115, 22]], [24, [185, 28, 28]]];
+  if (v <= stops[0][0]) return `rgb(${stops[0][1]})`;
+  for (let i = 1; i < stops.length; i++) {
+    const [t1, c1] = stops[i], [t0, c0] = stops[i - 1];
+    if (v <= t1) {
+      const f = (v - t0) / (t1 - t0);
+      return `rgb(${c0.map((c, k) => Math.round(c + (c1[k] - c) * f))})`;
+    }
+  }
+  return `rgb(${stops[stops.length - 1][1]})`;
+}
+
+const signed = (v, unit) => (v == null ? "" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${fmt(Math.abs(v), unit === " %" ? 0 : 1)}${unit}`);
+
+async function loadWrapped(year) {
+  const w = await api("wrapped", year ? { year } : {}, false);
+  const sel = $("#wrapped-year");
+  sel.innerHTML = (w.years.length ? w.years : [w.year]).map((y) => `<option ${y === w.year ? "selected" : ""}>${y}</option>`).join("");
+  sel.onchange = () => { location.hash = `#/wrapped/${sel.value}`; };
+  const el = $("#view-wrapped-body");
+  if (!w.days) { el.innerHTML = `<div class="empty">Ingen målinger for ${w.year}</div>`; return; }
+  const p = w.persona;
+  const vs = w.normal.temp != null ? `dit gennemsnit (${w.normal.years} år)` : "året før";
+  const tempRef = w.temp_dev != null ? signed(w.temp_dev, "°") : w.previous.mean != null && w.mean != null ? signed(w.mean - w.previous.mean, "°") : "";
+  const rainRef = w.rain_pct != null ? signed(w.rain_pct, " %") : w.previous.rain && w.rain != null ? signed((w.rain - w.previous.rain) / w.previous.rain * 100, " %") : "";
+  const day = (d) => (d ? `<a href="${dayLink(d)}">${fmtDate(d, true)}</a>` : "–");
+  const hour = (h) => (h ? new Date(h.at).toLocaleString("da-DK", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "");
+  const card = (eyebrow, headline, text, cls = "") => `<div class="wr-card ${cls}"><div class="eyebrow">${eyebrow}</div><div class="headline">${headline}</div><div class="text">${text}</div></div>`;
+  const m = w.months, f = w.facts;
+  const facts = [["Sommerdage", w.summer_days, w.previous.summer_days], ["Frostdage", w.frost_days, w.previous.frost_days],
+    ["Regnvejrsdage", w.rain_days, w.previous.rain_days], ["Graddage", w.degree_days, w.previous.degree_days],
+    ["Tropenætter", w.tropical_nights, null], ["Timer over 20°", f.hours_above_20, null],
+    ["Timer under 0°", f.hours_below_0, null], ["Timer med regn", f.rain_hours, null]];
+  el.innerHTML = `
+    <section class="wr-hero">
+      <div class="eyebrow">Årets vejr ${w.year}${w.complete ? "" : " · indtil videre"}</div>
+      <div class="big">${p ? `${p.icon} ${esc(p.title)}` : `${fmt(w.mean)}°`}</div>
+      <div class="lead">${fmt(w.mean)}° i middel${tempRef ? ` (${tempRef} mod ${vs})` : ""}${w.rain == null ? "" : ` · ${fmt(w.rain, 0)} mm regn${rainRef ? ` (${rainRef})` : ""}`}</div>
+      <div class="stripes">${w.stripes.map(([d, v]) => `<a href="${dayLink(d)}" title="${fmtDate(d, true)}: ${deg(v)}" style="background:${stripeColor(v)}"></a>`).join("")}</div>
+    </section>
+    <div class="wr-row">
+      ${card("Varmeste dag", deg(w.max), day(w.max_date), "warm")}
+      ${card("Koldeste nat", deg(w.min), day(w.min_date), "cold")}
+      ${w.wettest ? card("Vådeste dag", mm(w.wettest), day(w.wettest_date), "rain") : ""}
+    </div>
+    <div class="wr-row">
+      ${m.warmest ? card("Varmeste måned", m.warmest.name, `${fmt(m.warmest.value)}° i middel`) : ""}
+      ${m.coldest ? card("Koldeste måned", m.coldest.name, `${fmt(m.coldest.value)}° i middel`) : ""}
+      ${m.wettest ? card("Vådeste måned", m.wettest.name, `${fmt(m.wettest.value, 0)} mm`) : ""}
+      ${m.driest ? card("Tørreste måned", m.driest.name, `${fmt(m.driest.value, 0)} mm`) : ""}
+    </div>
+    <div class="wr-row">
+      ${w.dry_spell ? card("Længste tørre periode", `${w.dry_spell.length} dage`, `${day(w.dry_spell.start)} – ${day(w.dry_spell.end)}`) : ""}
+      ${w.wet_spell ? card("Flest regnvejrsdage i træk", `${w.wet_spell.length} dage`, `${day(w.wet_spell.start)} – ${day(w.wet_spell.end)}`) : ""}
+      ${card("Frost", `${w.frost_days} frostdage`, `${w.frost.last_spring ? `sidste i foråret ${day(w.frost.last_spring)}` : "ingen frost i foråret"}<br>${w.frost.first_autumn ? `første i efteråret ${day(w.frost.first_autumn)}` : "ingen frost i efteråret endnu"}`)}
+    </div>
+    <section class="card">
+      <div class="card-head"><h2>Året i tal</h2><span class="hint">${w.previous.mean != null ? "i parentes: året før" : ""}</span></div>
+      <div class="facts">
+        ${facts.map(([l, v, pv]) => `<div><div class="label">${l}</div><div class="value">${fmt(v, 0)}${pv != null && w.previous.mean != null ? ` <span class="prev">(${fmt(pv, 0)})</span>` : ""}</div></div>`).join("")}
+      </div>
+      <ul class="insights" style="margin-top:14px">
+        ${f.hottest_hour ? `<li><span class="ico">🔥</span><span>Årets varmeste time: ${deg(f.hottest_hour.value)} den ${hour(f.hottest_hour)}.</span></li>` : ""}
+        ${f.wettest_hour ? `<li><span class="ico">🌧️</span><span>Mest regn på én time: ${mm(f.wettest_hour.value)} den ${hour(f.wettest_hour)}.</span></li>` : ""}
+        ${w.extras.map((x) => `<li><span class="ico">📈</span><span>${esc(x.name)}: ${x.type === "sum" ? `${fmtUnit(x.total, x.unit)} i alt, mest ${fmtUnit(x.max, x.unit)}${x.max_date ? ` den ${fmtDate(x.max_date, true)}` : ""}` : `middel ${fmtUnit(x.mean, x.unit)}, fra ${fmtUnit(x.min, x.unit)} til ${fmtUnit(x.max, x.unit)}`}.</span></li>`).join("")}
+      </ul>
+    </section>`;
 }
 
 // --- years -------------------------------------------------------------------------------------------
@@ -386,7 +510,7 @@ async function loadDay(when) {
 function route() {
   const hash = location.hash.replace(/^#\/?/, "");
   const [view, arg] = hash.split("/");
-  const name = view === "years" ? "years" : view === "day" && arg ? "day" : "dashboard";
+  const name = view === "years" ? "years" : view === "wrapped" ? "wrapped" : view === "day" && arg ? "day" : "dashboard";
   document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== `view-${name}`));
   document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.view === name));
   $("#range").hidden = name !== "dashboard";
@@ -398,6 +522,7 @@ async function load() {
   const { name, arg } = route();
   try {
     if (name === "years") await loadYears();
+    else if (name === "wrapped") await loadWrapped(arg);
     else if (name === "day") await loadDay(arg);
     else await loadDashboard();
   } catch (e) {

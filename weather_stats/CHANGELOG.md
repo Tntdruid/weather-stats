@@ -2,6 +2,20 @@
 
 🇬🇧 English first, 🇩🇰 dansk nedenunder i hver version.
 
+## 0.2.0
+
+🇬🇧
+- More sensors: list humidity, pressure, wind, light and any other sensors under `extra_sensors`. Each gets a card with mean, highest and lowest; humidity also gives the dew point, wind the wind chill, and light an estimate of sunshine hours
+- Sensors in Home Assistant: `sensor.weather_stats_*` with rain in the last 24 hours, 7 days, this month and this year, days since rain, degree days, the year's highest and lowest and more, for dashboards and automations
+- Events on records: `weather_stats_record` when the year's or all-time warmest, coldest or wettest day is set, or the season's first frost, so you can send a notification
+- The year's weather: a yearly summary with the year's character, a stripe of every day's temperature, the warmest and coldest day and month, the longest dry spell, first and last frost and the year in numbers
+
+🇩🇰
+- Flere sensorer: tilføj luftfugtighed, lufttryk, vind, lys og andre sensorer under `extra_sensors`. Hver får et kort med middel, højeste og laveste; fugt giver også dugpunkt, vind giver følt temperatur, og lys giver et skøn over solskinstimer
+- Sensorer i Home Assistant: `sensor.weather_stats_*` med nedbør det seneste døgn, de seneste 7 dage, denne måned og i år, dage siden regn, graddage, årets højeste og laveste m.m. til dashboards og automationer
+- Hændelser ved rekorder: `weather_stats_record`, når årets eller målingernes varmeste, koldeste eller vådeste dag sættes, eller ved sæsonens første frost, så du kan sende en notifikation
+- Årets vejr: en årsoversigt med årets "personlighed", en stribe med hver dags temperatur, varmeste og koldeste dag og måned, længste tørre periode, første og sidste frost og året i tal
+
 ## 0.1.1
 
 🇬🇧

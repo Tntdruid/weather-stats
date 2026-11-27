@@ -11,8 +11,12 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 import db
+import extras
+import publisher
 import stats
+import wrapped as wrapped_
 from collector import Collector
+from publisher import Publisher
 from config import load_settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -20,7 +24,7 @@ log = logging.getLogger("main")
 
 settings = load_settings()
 STATIC = Path(__file__).parent / "static"
-state = {"collector": None}
+state = {"collector": None, "publisher": None}
 
 
 @asynccontextmanager
@@ -31,6 +35,10 @@ async def lifespan(app: FastAPI):
         collector = Collector(settings)
         state["collector"] = collector
         tasks.append(asyncio.create_task(collector.run()))
+        if settings.publish_sensors or settings.fire_events:
+            pub = Publisher(settings)
+            state["publisher"] = pub
+            tasks.append(asyncio.create_task(pub.run()))
     else:
         log.warning("no Home Assistant connection (homeassistant_api / HA_URL+HA_TOKEN) - serving stored data only")
     yield
@@ -67,6 +75,7 @@ def meta():
         "names": {k: db.get_meta(f"name:{e}", e) for k, e in settings.entities.items()},
         "first_day": d.first.isoformat() if d.first else None,
         "last_day": d.days[-1]["date"] if d.days else None,
+        "extras": settings.extras,
         "rain_day_mm": settings.rain_day_mm,
         "heating_base": settings.heating_base,
         "collector": {
@@ -75,6 +84,12 @@ def meta():
             "syncing": c.state.syncing if c else False,
             "last_update": c.state.last_update if c else None,
             "last_error": c.state.last_error if c else None,
+        },
+        "publisher": {
+            "sensors": settings.publish_sensors,
+            "events": settings.fire_events,
+            "last_publish": state["publisher"].last_publish if state["publisher"] else None,
+            "last_error": state["publisher"].last_error if state["publisher"] else None,
         },
     }
 
@@ -115,6 +130,25 @@ def records(start: Optional[str] = None, end: Optional[str] = None):
 @app.get("/api/insights")
 def insights(start: Optional[str] = None, end: Optional[str] = None):
     return stats.insights(settings, *span(start, end))
+
+
+@app.get("/api/extras")
+def extra_sensors(start: Optional[str] = None, end: Optional[str] = None,
+                  bucket: str = Query("day", pattern="^(day|week|month)$")):
+    return extras.cards(settings, *span(start, end), bucket)
+
+
+@app.get("/api/sensors")
+def ha_sensors():
+    """What is sent to Home Assistant as sensor.weather_stats_*."""
+    return publisher.sensors(settings, time.time())
+
+
+@app.get("/api/wrapped")
+def wrapped(year: Optional[int] = None):
+    years = wrapped_.years_available(settings)
+    year = year or (years[0] if years else date.today().year)
+    return {"years": years, **wrapped_.wrapped(settings, year)}
 
 
 @app.get("/api/calendar")

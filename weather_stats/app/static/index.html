@@ -17,6 +17,7 @@
     <nav class="seg" id="nav">
       <a href="#/" data-view="dashboard">Oversigt</a>
       <a href="#/years" data-view="years">År for år</a>
+      <a href="#/wrapped" data-view="wrapped">Årets vejr</a>
     </nav>
     <div class="controls">
       <div class="seg" id="range">
@@ -90,6 +91,15 @@
       </div>
       <div id="calendar" class="chart calendar"></div>
     </section>
+
+    <div id="extras" hidden>
+      <div class="grid two" id="extras-grid"></div>
+    </div>
+   </div>
+
+   <div id="view-wrapped" class="view" hidden>
+    <div class="day-nav"><span class="spacer"></span><select id="wrapped-year"></select></div>
+    <div id="view-wrapped-body" class="stack"></div>
    </div>
 
    <div id="view-years" class="view" hidden>

@@ -1,5 +1,5 @@
 name: Weather Stats
-version: "0.1.1"
+version: "0.2.0"
 slug: weather_stats
 description: Vejrstatistik fra dine egne sensorer – temperatur, nedbør, rekorder og år for år
 url: https://github.com/Tntdruid/weather-stats
@@ -19,8 +19,15 @@ options:
   rain_entity: sensor.regn_idag_stampe
   rain_day_mm: 1.0
   heating_base: 17.0
+  extra_sensors: []
+  publish_sensors: true
+  fire_events: true
 schema:
   temperature_entity: str
   rain_entity: str
   rain_day_mm: float(0,20)
   heating_base: float(5,25)
+  extra_sensors:
+    - str
+  publish_sensors: bool
+  fire_events: bool

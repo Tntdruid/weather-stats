@@ -21,6 +21,10 @@ A Home Assistant add-on with weather statistics from your own sensors: a tempera
 - Calendar heatmap of temperature or rain
 - Year by year: every month compared with your own average
 - Day pages hour by hour, with the same date in earlier years
+- Any extra sensors (humidity, pressure, wind, light, ...) with dew point, wind chill and estimated sunshine hours
+- The year's weather: a yearly summary with the year's character and a stripe of every day's temperature
+- Creates `sensor.weather_stats_*` (rain this month, days since rain, degree days, ...) for dashboards and automations
+- Fires `weather_stats_record` events on new records, e.g. the warmest day of the year or the season's first frost
 - Uses Home Assistant's long-term statistics, so years of history are there from the first start
 - CSV export of daily values (opens directly in Danish Excel)
 
@@ -63,6 +67,10 @@ Home Assistant-add-on med vejrstatistik fra dine egne sensorer: en temperatursen
 - Kalender med temperatur eller nedbør
 - År for år: hver måned sammenlignet med dit eget gennemsnit
 - Dagssider time for time med samme dato i tidligere år
+- Vilkårligt mange ekstra sensorer (fugt, tryk, vind, lys, ...) med dugpunkt, følt temperatur og et skøn over solskinstimer
+- Årets vejr: en årsoversigt med årets "personlighed" og en stribe med hver dags temperatur
+- Opretter `sensor.weather_stats_*` (nedbør denne måned, dage siden regn, graddage, ...) til dashboards og automationer
+- Sender hændelsen `weather_stats_record` ved nye rekorder, fx årets varmeste dag eller sæsonens første frost
 - Bruger Home Assistants langtidsstatistik, så flere års historik er med fra første start
 - Eksport af dagsværdier til CSV (åbner direkte i dansk Excel)
 

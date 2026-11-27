@@ -35,7 +35,7 @@ class State:
 class Collector:
     def __init__(self, settings: Settings, client_factory: Optional[Callable[[], HAClient]] = None):
         self.settings = settings
-        self.entities = list(settings.entities.values())
+        self.entities = settings.all_entities
         self.client_factory = client_factory or (lambda: HAClient(settings.ws_url, settings.ha_token))
         self.state = State()
         self._warned = set()
@@ -115,6 +115,8 @@ class Collector:
             if attrs.get("unit_of_measurement"):
                 cur["unit"] = attrs["unit_of_measurement"]
                 db.set_meta(f"unit:{entity}", attrs["unit_of_measurement"])
+            if attrs.get("device_class"):
+                db.set_meta(f"class:{entity}", attrs["device_class"])
             if attrs.get("friendly_name"):
                 cur["name"] = attrs["friendly_name"]
                 db.set_meta(f"name:{entity}", attrs["friendly_name"])

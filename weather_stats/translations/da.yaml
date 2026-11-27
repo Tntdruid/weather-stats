@@ -11,3 +11,12 @@ configuration:
   heating_base:
     name: Graddage under (°C)
     description: Graddage tælles, når døgnets middeltemperatur er under denne grænse. I Danmark bruges 17 °C.
+  extra_sensors:
+    name: Flere sensorer
+    description: Valgfri. Andre vejrsensorer, én pr. linje, fx luftfugtighed, lufttryk, vind og lys. Typen findes automatisk. Fugt giver også dugpunkt, vind giver følt temperatur, og lys giver et skøn over solskinstimer.
+  publish_sensors:
+    name: Opret sensorer i Home Assistant
+    description: Laver sensor.weather_stats_* med fx nedbør denne måned, dage siden regn og graddage, så du kan bruge dem på dashboards og i automationer.
+  fire_events:
+    name: Hændelser ved rekorder
+    description: Sender hændelsen weather_stats_record, når der sættes en rekord (fx årets varmeste dag eller sæsonens første frost), så du kan lave en notifikation.

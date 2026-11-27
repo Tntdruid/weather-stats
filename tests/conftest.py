@@ -13,6 +13,7 @@ os.environ["DATA_DIR"] = DATA
 os.environ["DB_DIR"] = DATA
 for key in ("HA_URL", "HA_TOKEN", "SUPERVISOR_TOKEN"):  # the app must not try to reach a real Home Assistant
     os.environ.pop(key, None)
+os.environ["EXTRA_SENSORS"] = "sensor.demo_fugtighed,sensor.demo_lufttryk,sensor.demo_vind,sensor.demo_lys"
 
 subprocess.run([sys.executable, str(ROOT / "dev" / "seed_demo.py")], check=True, env=os.environ, capture_output=True)
 sys.path.insert(0, str(APP))
